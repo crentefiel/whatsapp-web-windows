@@ -2,7 +2,7 @@
 
 Programa de Windows para atender o WhatsApp da gráfica. Conecta com Baileys (não abre o WhatsApp Web dentro do app), guarda o histórico neste computador e aprende com as respostas que você mesmo envia.
 
-Versão atual: **0.4.6-beta.1**. O modo inicial é **Observação**: a IA não envia mensagem sozinha.
+Versão atual: **0.4.7-beta.1**. O modo inicial é **Observação**: a IA não envia mensagem sozinha.
 
 ## Instalar
 
@@ -50,3 +50,22 @@ Pareie em **Conectar WhatsApp**. A sessão, o SQLite e as mídias ficam na pasta
 Não é o WhatsApp oficial nem o Agente de Negócios da Meta. O Baileys é uma biblioteca não oficial. Não coloque aqui sessão, QR, chave de API, banco ou conversa de cliente.
 
 A versão antiga, que abria o WhatsApp Web oficial, continua na ramificação `archive/whatsapp-web-oficial-0.2.0`.
+
+
+## Piloto: orçamento interno de apostila
+
+Abra uma conversa com PDFs recebidos e expanda **Orçamento de apostila · piloto**.
+Marque os arquivos, confirme as cópias de cada um e se ficam juntos ou separados.
+O cálculo lê os arquivos já baixados neste computador, sem chamar a IA, alterar a
+memória ou enviar mensagens. O piloto cobre somente preto e branco, frente e verso,
+com encadernação de até 500 folhas por volume. A página impressa e a folha física
+são calculadas separadamente. Descontos, outros formatos e PDFs indisponíveis,
+protegidos ou acima de 20 MB no total precisam de revisão manual. A faixa é
+aplicada ao total do pedido como hipótese explícita quando houver mais de um arquivo
+ou cópia; confirme essa regra antes de usar o orçamento.
+
+Validação no Windows (sem produção): envie um PDF de teste de 250 páginas do seu
+número pessoal, confirme a chegada no painel, escolha uma cópia e um volume.
+O esperado é 125 folhas, R$ 37,50 de impressão + R$ 6,00 de encadernação =
+R$ 43,50. Não deve haver mensagem de saída. Responda manualmente pelo WhatsApp Web
+e confira separadamente se o modo Observação registrou a conversa.

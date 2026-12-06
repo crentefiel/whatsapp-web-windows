@@ -1,7 +1,7 @@
 name: Testes da base WhatsApp
 on:
   push:
-    branches: [main, 'feat/baileys-client-foundation', 'feat/observation-learning-memory']
+    branches: [main, 'feat/baileys-client-foundation', 'feat/observation-learning-memory', 'feat/piloto-apostilas']
   pull_request:
 jobs:
   teste:

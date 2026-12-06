@@ -8,6 +8,7 @@ const {WhatsAppClient}=require('./core/wa-client.cjs');
 const {isAllowedJid}=require('./core/messages.cjs');
 const {hasSavedBaileysSession}=require('./core/session.cjs');
 const {resolveStoredMedia,contactFolder}=require('./core/media-files.cjs');
+const {draftFromChat}=require('./core/booklet-quote.cjs');
 protocol.registerSchemesAsPrivileged([{scheme:'sorriso',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
 let window=null,store=null,client=null,aiSettings=null,aiResponder=null,learning=null;
 
@@ -72,6 +73,14 @@ async function startApp(){
    const allowed={'/index.html':'index.html','/ui.js':'ui.js','/style.css':'style.css'};
    if(!allowed[url.pathname])return new Response('Not found',{status:404});
    return net.fetch(pathToFileURL(path.join(__dirname,allowed[url.pathname])).toString());
+ });
+ let draftingBooklet=false;
+ api('whatsapp:bookletDraft',async(jid,mediaIds,copies,layout)=>{
+   if(!isAllowedJid(jid))throw Error('Contato inválido');
+   if(draftingBooklet)throw Error('Já estou contando as páginas de outro pedido.');
+   draftingBooklet=true;
+   try{return await draftFromChat({store,jid,mediaIds,copies,layout,mediaPath});}
+   finally{draftingBooklet=false;}
  });
  api('whatsapp:status',()=>({...client.status}));
  api('whatsapp:aiSettings',()=>aiSettings.public());

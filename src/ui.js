@@ -298,7 +298,7 @@ function refreshChatTools(){
  $('forgetChats').textContent=picked.size?('Apagar '+picked.size):'Apagar selecionadas';
 }
 function clearOpenChat(){
- selected=null;currentSuggestion=null;
+ selected=null;currentSuggestion=null;renderBookletFiles(null,[]);
  $('contactTitle').textContent='Selecione uma conversa';
  $('contactJid').textContent='';
  $('refreshPhoto').hidden=true;$('openContactFolder').hidden=true;
@@ -380,6 +380,7 @@ async function conversations(){
  }catch(e){error(e.message);}
 }
 async function choose(c){
+ if(selected!==c.jid)renderBookletFiles(null,[]);
  selected=c.jid;learnPage=1;pickedExamples.clear();$('contactTitle').textContent=c.name||readable(c.jid);$('contactJid').textContent=c.jid;
  $('refreshPhoto').hidden=false;$('openContactFolder').hidden=false;photo(c.jid,c.photo);renderChats();refreshComposer();refreshAiContact();await messages();await status();
  void loadHumanHold().catch(()=>{});
@@ -397,6 +398,65 @@ function mediaElement(m){
  save.addEventListener('click',async()=>{try{await window.whatsapp.saveMedia(m.media_id);}catch(e){error(e.message);}});
  wrapper.append(save);return wrapper;
 }
+let bookletContact=null,bookletRequest=0;
+function renderBookletFiles(id,messages){
+ const panel=$('bookletPanel'),fieldset=$('bookletFiles');
+ if(!panel||!fieldset||typeof fieldset.querySelectorAll!=='function')return;
+ const same=bookletContact===id;
+ const eligible=messages.filter(m=>!m.from_me&&m.media_id&&m.media_kind==='document'&&
+   (String(m.mime||'').toLowerCase().split(';')[0].trim()==='application/pdf'||/\.pdf$/i.test(m.filename||'')));
+ const checked=new Set(same?[...fieldset.querySelectorAll('input:checked')].map(x=>x.value):[]);
+ if(!same){
+   bookletRequest++;
+   panel.open=false;
+   $('bookletCopies').value='1';
+   $('bookletLayout').value='';
+   $('bookletResult').textContent='';
+   $('bookletCalculate').disabled=false;
+ }
+ bookletContact=id;
+ panel.hidden=eligible.length===0;
+ const legend=document.createElement('legend');legend.textContent='PDFs recebidos nesta conversa';
+ const nodes=[legend];
+ const ids=new Set();
+ for(const m of eligible.slice().reverse()){
+   if(ids.has(m.media_id))continue;
+   ids.add(m.media_id);
+   const label=document.createElement('label'),box=document.createElement('input');
+   box.type='checkbox';box.value=m.media_id;box.checked=checked.has(m.media_id);
+   const name=document.createElement('span');name.textContent=(m.filename||'PDF')+' · '+dateString(m.timestamp);
+   label.append(box,name);nodes.push(label);
+ }
+ fieldset.replaceChildren(...nodes);
+}
+const reais=cents=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(cents/100);
+$('bookletForm')?.addEventListener('input',()=>{
+ bookletRequest++;
+ $('bookletResult').textContent='';
+ $('bookletCalculate').disabled=false;
+});
+$('bookletForm')?.addEventListener('submit',async event=>{
+ event.preventDefault();
+ const jid=selected,seq=++bookletRequest;
+ const result=$('bookletResult'),button=$('bookletCalculate');
+ if(!jid||jid!==bookletContact)return;
+ const ids=[...$('bookletFiles').querySelectorAll('input:checked')].map(x=>x.value);
+ button.disabled=true;
+ result.textContent='Contando as páginas dos PDFs neste computador…';
+ try{
+   const q=await window.whatsapp.bookletDraft(jid,ids,Number($('bookletCopies').value),$('bookletLayout').value);
+   if(selected!==jid||bookletRequest!==seq)return;
+   result.textContent=[
+    'Rascunho interno · confirme antes de passar ao cliente.',
+    ...q.files.map(f=>f.name+': '+f.pages+' pág. por cópia'),
+    'Impressão: '+q.pages+' pág. × '+reais(q.rate)+' = '+reais(q.print),
+    'Encadernação: '+q.volumes+' volume(s) · '+q.sheetsPerVolume.join(' + ')+' folhas por conjunto · '+reais(q.binding),
+    'Total: '+reais(q.total),
+    ...q.notes
+   ].join('\n');
+ }catch(e){if(selected===jid&&bookletRequest===seq)result.textContent=e.message;}
+ finally{if(selected===jid&&bookletRequest===seq)button.disabled=false;}
+});
 async function messages(){
  if(!selected)return;const id=selected;
  try{
@@ -411,6 +471,7 @@ async function messages(){
      const time=document.createElement('small');time.textContent=dateString(m.timestamp);div.append(time);frag.append(div);
    }
    $('messages').replaceChildren(frag);$('messages').scrollTop=$('messages').scrollHeight;
+   renderBookletFiles(id,data);
  }catch(e){error(e.message);}
 }
 async function reload(kind){
