@@ -118,8 +118,8 @@ function pricesIn(text){
  return values;
 }
 class AutoResponder{
- constructor({settings,client,store,learning=null,fetchImpl=globalThis.fetch,delayMs=1500}){
-  this.settings=settings;this.client=client;this.store=store;this.learning=learning;this.fetch=fetchImpl;
+ constructor({settings,client,store,learning=null,desk=null,fetchImpl=globalThis.fetch,delayMs=1500}){
+  this.settings=settings;this.client=client;this.store=store;this.learning=learning;this.desk=desk;this.fetch=fetchImpl;
   this.delayMs=delayMs;this.pending=new Map();this.running=new Set();
   this.lastSent=new Map();this.hourly=new Map();this.seenIncoming=new Map();this.latestIncoming=new Map();this.active=true;
   this.stats={sent:0,failed:0,skipped:0,observed:0,scheduled:0,apiCalls:0,lastTrigger:null,lastError:'',lastSkip:''};
@@ -169,6 +169,14 @@ class AutoResponder{
   const scoped=config.responseScope==='all'||config.allowedJids.some(x=>(this.store.resolveJid?.(x)||x)===jid);
   if(!scoped){this.skip('Contato sem autorização');return;}
   if(this.learning?.humanHold(jid)){this.skip('Atendimento humano em andamento');return;}
+  if(this.desk?.outside?.()){
+   const phrase=String(this.desk.phrase?.()||'').trim();
+   if(phrase&&this.learning?.saveSuggestion){
+    this.learning.saveSuggestion(jid,m.id,phrase.slice(0,3000));
+    this.skip('Fora do horário; frase pronta para aprovar');
+   }else this.skip('Fora do horário');
+   return;
+  }
   if(mode==='suggestion'&&!config.model){this.skip('Modelo de IA não configurado');return;}
   if(mode==='automatic'&&!this.allowed(jid)){this.skip('Contato sem autorização');return;}
   this.latestIncoming.set(jid,m);

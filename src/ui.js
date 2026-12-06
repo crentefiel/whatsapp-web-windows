@@ -162,14 +162,14 @@ async function loadLearningSuggestion(){
  const hideWait=()=>{if(wait)wait.hidden=true;};
  if(typeof window.whatsapp.learnSuggestion!=='function'){hideWait();return;}
  const jid=selected;
- if(!jid||learningMode!=='suggestion'){
+ if(!jid||learningMode==='observation'){
   currentSuggestion=null;$('learnSuggestion').hidden=true;hideWait();return;
  }
  const s=await window.whatsapp.learnSuggestion(jid);
  if(jid!==selected)return;
  currentSuggestion=s;
  $('learnSuggestion').hidden=!s;
- if(wait)wait.hidden=Boolean(s);
+ if(wait)wait.hidden=learningMode!=='suggestion'||Boolean(s);
  if(s){
   $('learnSuggestionText').value=s.answer;
   $('learnSuggestionResult').textContent='';
@@ -308,6 +308,8 @@ function clearOpenChat(){
  $('learnSuggestion').hidden=true;
  const wait=$('learnSuggestionWait');if(wait)wait.hidden=true;
  const quote=$('apostilaQuote');if(quote)quote.hidden=true;
+ const note=$('contactNoteLabel');if(note)note.hidden=true;
+ const replies=$('quickReplies');if(replies)replies.hidden=true;
  $('messages').replaceChildren();
  refreshComposer();refreshAiContact();
 }
@@ -413,8 +415,90 @@ function mediaElement(m){
      const time=document.createElement('small');time.textContent=dateString(m.timestamp);div.append(time);frag.append(div);
    }
    $('messages').replaceChildren(frag);$('messages').scrollTop=$('messages').scrollHeight;
+   const inbound=data.filter(m=>!m.from_me&&m.body);
+   const lastIn=inbound.length?inbound[inbound.length-1]:null;
+   setApostilaOpen(Boolean(lastIn&&quoteAsked(lastIn.body)));
    void loadApostila().catch(()=>{});
+   void loadShopContact().catch(()=>{});
  }catch(e){error(e.message);}
+}
+function quoteAsked(text){
+ const s=String(text||'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ return /\b(orcamento|apostila|encaderna)/.test(s);
+}
+function setApostilaOpen(open){
+ const body=$('apostilaBody');
+ if(body)body.hidden=!open;
+}
+const shopDayNames=[['1','Seg'],['2','Ter'],['3','Qua'],['4','Qui'],['5','Sex'],['6','Sáb'],['0','Dom']];
+function renderShopDays(selectedDays){
+ const host=$('shopDays');
+ if(!host)return;
+ const on=new Set(String(selectedDays||'1,2,3,4,5').split(','));
+ if(!host.children.length){
+  for(const [value,label] of shopDayNames){
+   const row=document.createElement('label');
+   const box=document.createElement('input');
+   box.type='checkbox';box.value=value;
+   row.append(box,label);
+   host.append(row);
+  }
+ }
+ for(const row of host.children){
+  const box=row.children&&row.children[0];
+  if(box)box.checked=on.has(box.value);
+ }
+}
+function selectedShopDays(){
+ const host=$('shopDays'),days=[];
+ if(!host)return '1,2,3,4,5';
+ for(const row of host.children){
+  const box=row.children&&row.children[0];
+  if(box?.checked)days.push(box.value);
+ }
+ return days.join(',');
+}
+async function loadShopHours(){
+ if(typeof window.whatsapp.shopHours!=='function'||!$('shopGate'))return;
+ const row=await window.whatsapp.shopHours();
+ $('shopGate').checked=!!row.enabled;
+ if($('shopOpen'))$('shopOpen').value=row.start||'08:00';
+ if($('shopClose'))$('shopClose').value=row.end||'18:00';
+ if($('shopPhrase')&&document.activeElement!==$('shopPhrase'))$('shopPhrase').value=row.phrase||'';
+ renderShopDays(row.days);
+}
+async function loadShopContact(){
+ const note=$('contactNoteLabel'),replies=$('quickReplies');
+ if(!selected||typeof window.whatsapp.shopNote!=='function'){
+  if(note)note.hidden=true;if(replies)replies.hidden=true;return;
+ }
+ if(note)note.hidden=false;
+ const id=selected;
+ const text=await window.whatsapp.shopNote(id);
+ if(selected===id&&$('contactNote')&&document.activeElement!==$('contactNote'))$('contactNote').value=text||'';
+ if(!replies||typeof window.whatsapp.shopPhrases!=='function')return;
+ const rows=await window.whatsapp.shopPhrases();
+ if(selected!==id)return;
+ replies.hidden=false;
+ replies.replaceChildren();
+ for(const row of rows||[]){
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='secondary-action';btn.textContent=row.body;
+  btn.addEventListener('click',()=>{
+   if(!selected)return;
+   $('messageInput').value=row.body;
+   if($('messageInput').focus)$('messageInput').focus();
+   refreshComposer();
+  });
+  replies.append(btn);
+ }
+ const keep=document.createElement('button');
+ keep.type='button';keep.className='secondary-action';keep.textContent='Guardar frase';
+ keep.addEventListener('click',async()=>{
+  try{await window.whatsapp.shopPhraseAdd($('messageInput').value);$('messageInput').value='';refreshComposer();await loadShopContact();}
+  catch(e){error(e.message);}
+ });
+ replies.append(keep);
 }
 async function loadApostilaPrices(){
  if(typeof window.whatsapp.apostilaPrices!=='function')return null;
@@ -720,6 +804,25 @@ $('sendFile').addEventListener('click',async()=>{
  catch(e){error(e.message);}finally{sendingFile=false;await status();}
 });
 $('apostilaBind').addEventListener('change',async()=>{showBindPrice(await loadApostilaPrices().catch(()=>null));});
+$('apostilaToggle').addEventListener('click',()=>{const body=$('apostilaBody');if(body)body.hidden=!body.hidden;});
+let noteTimer=null;
+$('contactNote').addEventListener('input',()=>{
+ if(!selected||typeof window.whatsapp.shopNoteSave!=='function')return;
+ clearTimeout(noteTimer);
+ const id=selected,value=$('contactNote').value;
+ noteTimer=setTimeout(()=>{if(selected===id)void window.whatsapp.shopNoteSave(id,value).catch(e=>error(e.message));},400);
+});
+$('hoursForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(typeof window.whatsapp.shopHoursSave!=='function')return;
+ try{
+  const saved=await window.whatsapp.shopHoursSave({
+   enabled:$('shopGate').checked,start:$('shopOpen').value,end:$('shopClose').value,
+   days:selectedShopDays(),phrase:$('shopPhrase').value
+  });
+  $('shopHoursResult').textContent=saved.enabled?'Horário ligado. Fora dele a IA não envia sozinha.':'Horário desligado.';
+ }catch(e){$('shopHoursResult').textContent=e.message;}
+});
 $('apostilaCalc').addEventListener('click',async()=>{
  if(!selected||typeof window.whatsapp.apostilaDraft!=='function')return;
  const resultBox=$('apostilaResult');
@@ -757,4 +860,5 @@ window.whatsapp.onChange(kind=>{
 refreshComposer();
 void loadLearningOverview().then(()=>loadLearningDetails()).catch(learningError);
 void loadAi();
+void loadShopHours().catch(()=>{});
 reload('conversas').catch(e=>error(e.message));

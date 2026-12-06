@@ -133,6 +133,21 @@
      </div>
      <p id="companyResult" class="small" role="status"></p>
     </form>
+    <form id="hoursForm" class="ai-form">
+     <h3>Fora do horário</h3>
+     <p class="small">Desligado por padrão. Se ligar, a IA não responde sozinha fora do expediente. No máximo deixa a frase abaixo para você aprovar. Observação continua sem chamar a IA.</p>
+     <label class="ai-check"><input id="shopGate" type="checkbox"> Usar este horário</label>
+     <div class="apostila-row">
+      <label>Abre <input id="shopOpen" type="time" value="08:00"></label>
+      <label>Fecha <input id="shopClose" type="time" value="18:00"></label>
+     </div>
+     <div id="shopDays" class="shop-days"></div>
+     <label>Frase para aprovar
+      <textarea id="shopPhrase" rows="2" maxlength="500" placeholder="Estamos fechados agora. Retorno no próximo expediente."></textarea>
+     </label>
+     <button id="shopHoursSave" type="submit">Salvar horário</button>
+     <p id="shopHoursResult" class="small" role="status"></p>
+    </form>
    </div>
    </div>
   </section>
@@ -167,7 +182,8 @@
    </section>
    <p id="learnSuggestionWait" class="learn-wait" hidden>Modo sugestão ativo. A resposta da IA aparece aqui para você aprovar.</p>
   <section id="apostilaQuote" class="apostila-quote" hidden>
-   <strong>Orçamento de apostila · piloto</strong>
+   <button id="apostilaToggle" type="button" class="secondary-action">Orçamento de apostila · piloto</button>
+   <div id="apostilaBody" hidden>
    <p class="small">Rascunho interno, sem envio. Somente P&B, frente e verso, com encadernação. O preço é o que você gravar aqui.</p>
    <fieldset>
     <legend>PDFs recebidos nesta conversa</legend>
@@ -183,7 +199,12 @@
     <label>Encadernação <input id="apostilaBindPrice" inputmode="decimal" placeholder="0,00" maxlength="12" aria-label="Valor desta encadernação"></label>
    </div>
    <p id="apostilaResult" class="small" role="status"></p>
+   </div>
   </section>
+  <label id="contactNoteLabel" class="contact-note" hidden>Nota só sua. O cliente não recebe.
+   <textarea id="contactNote" rows="2" maxlength="2000" placeholder="Ex.: espera o arquivo, P&B frente e verso"></textarea>
+  </label>
+  <div id="quickReplies" class="quick-replies" hidden></div>
   <div class="compose">
    <form id="sendForm"><input id="messageInput" maxlength="65536" placeholder="Digite uma mensagem" disabled><button id="sendButton" disabled>Enviar</button></form>
    <div class="attachments"><select id="attachmentType" disabled aria-label="Tipo de arquivo">

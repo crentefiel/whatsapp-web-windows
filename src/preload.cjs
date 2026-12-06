@@ -38,6 +38,13 @@ contextBridge.exposeInMainWorld('whatsapp',Object.freeze({
  apostilaPdfs:jid=>call('apostilaPdfs',jid),
  apostilaPrices:()=>call('apostilaPrices'),
  apostilaDraft:payload=>call('apostilaDraft',payload),
+ shopNote:jid=>call('shopNote',jid),
+ shopNoteSave:(jid,note)=>call('shopNoteSave',jid,note),
+ shopPhrases:()=>call('shopPhrases'),
+ shopPhraseAdd:text=>call('shopPhraseAdd',text),
+ shopPhraseDelete:id=>call('shopPhraseDelete',id),
+ shopHours:()=>call('shopHours'),
+ shopHoursSave:input=>call('shopHoursSave',input),
  onChange:callback=>{
    if(typeof callback!=='function')return()=>{};
    const listener=(_event,kind)=>callback(kind);ipcRenderer.on('dados:alterados',listener);

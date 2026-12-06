@@ -9,8 +9,9 @@ const {isAllowedJid}=require('./core/messages.cjs');
 const {hasSavedBaileysSession}=require('./core/session.cjs');
 const {resolveStoredMedia,contactFolder}=require('./core/media-files.cjs');
 const {ApostilaQuote}=require('./core/apostila-quote.cjs');
+const {ShopDesk}=require('./core/shop-desk.cjs');
 protocol.registerSchemesAsPrivileged([{scheme:'sorriso',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
-let window=null,store=null,client=null,aiSettings=null,aiResponder=null,learning=null,apostila=null;
+let window=null,store=null,client=null,aiSettings=null,aiResponder=null,learning=null,apostila=null,desk=null;
 
 // Evita janela de erro para falhas de rede comuns do undici/Baileys (download de mídia abortado).
 process.on('uncaughtException',(err)=>{
@@ -52,7 +53,8 @@ async function startApp(){
  aiSettings=new AiSettings(dataDir,safeStorage);
  learning=new LearningMemory(store,changed);
  apostila=new ApostilaQuote(store);
- aiResponder=new AutoResponder({settings:aiSettings,client,store,learning});
+ desk=new ShopDesk(store);
+ aiResponder=new AutoResponder({settings:aiSettings,client,store,learning,desk,delayMs:10000});
  client.memory=learning;
  client.onIncoming=(m,source)=>aiResponder.handleIncoming(m,source);
  client.onHuman=(m,source)=>{
@@ -227,6 +229,13 @@ async function startApp(){
    return fs.readFileSync(source);
   });
  });
+ api('whatsapp:shopNote',jid=>{if(!isAllowedJid(jid))throw Error('Contato inválido');return desk.note(jid);});
+ api('whatsapp:shopNoteSave',(jid,note)=>{if(!isAllowedJid(jid))throw Error('Contato inválido');return desk.saveNote(jid,note);});
+ api('whatsapp:shopPhrases',()=>desk.phrases());
+ api('whatsapp:shopPhraseAdd',text=>desk.addPhrase(text));
+ api('whatsapp:shopPhraseDelete',id=>desk.deletePhrase(id));
+ api('whatsapp:shopHours',()=>desk.hours());
+ api('whatsapp:shopHoursSave',input=>desk.saveHours(input||{}));
  api('whatsapp:sendText',(jid,text)=>client.sendText(jid,text));
  api('whatsapp:profile',jid=>client.profile(jid));
  api('whatsapp:sendFile',async(jid,kind,caption)=>{
