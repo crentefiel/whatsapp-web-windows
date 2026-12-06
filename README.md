@@ -2,7 +2,7 @@
 
 Programa de Windows para atender o WhatsApp da gráfica. Conecta com Baileys (não abre o WhatsApp Web dentro do app), guarda o histórico neste computador e aprende com as respostas que você mesmo envia.
 
-Versão atual: **0.4.7-beta.1**. O modo inicial é **Observação**: a IA não envia mensagem sozinha.
+Versão atual: **0.4.8-beta.1**. O modo inicial é **Observação**: a IA não envia mensagem sozinha.
 
 ## Instalar
 
@@ -69,3 +69,12 @@ número pessoal, confirme a chegada no painel, escolha uma cópia e um volume.
 O esperado é 125 folhas, R$ 37,50 de impressão + R$ 6,00 de encadernação =
 R$ 43,50. Não deve haver mensagem de saída. Responda manualmente pelo WhatsApp Web
 e confira separadamente se o modo Observação registrou a conversa.
+
+## Conexão 405 antes do QR
+
+A beta consulta a revisão pública do WhatsApp Web antes de abrir a conexão. Se a
+consulta estiver indisponível, a primeira tentativa usa a versão da biblioteca.
+Um 405 invalida a consulta em cache: o app espera e confere uma vez se apareceu
+uma revisão diferente. Se a conexão continuar recusada, mostra o erro em vez
+de repetir sem parar. **Conectar WhatsApp** tenta novamente com a sessão que já
+existe. Não é preciso usar **Gerar novo QR Code** só por causa de um 405.

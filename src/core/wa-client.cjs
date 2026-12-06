@@ -4,22 +4,32 @@ const {normalizeMessage,isAllowedJid,MEDIA_LIMIT}=require('./messages.cjs');
 const {saveIncomingBuffer}=require('./media-storage.cjs');
 const {relativeMediaPath}=require('./media-files.cjs');
 const {archiveBaileysSession}=require('./session.cjs');
+const {WhatsAppWebVersion}=require('./wa-web-version.cjs');
 class WhatsAppClient{
-  constructor({dataDir,store,changed}){
+  constructor({dataDir,store,changed,webVersion=new WhatsAppWebVersion(),loadBaileys=()=>import('@whiskeysockets/baileys')}){
     this.dataDir=dataDir;this.store=store;this.changed=changed;this.socket=null;this.starting=false;this.closed=false;this.retryTimer=null;this.sessionExpired=false;this.recentMessages=new Map();this.aiNotified=new Set();
+    this.webVersion=webVersion;this.loadBaileys=loadBaileys;this.rejectedVersion=null;this.versionRetries=0;
     this.status={state:'desconectado',qr:null,lastEvent:null,lastSaved:null,lastIncoming:null,received:0,saved:0,upserts:0,upsertsNotify:0,upsertsAppend:0,upsertsOther:0,lastUpsertType:null,ignored:0,duplicates:0,errors:0,mediaErrors:0,detail:''};this.logger=null;this.memoryTimer=null;
   }
   update(patch){Object.assign(this.status,patch);this.changed('status');}
-  async start(){
+  async start({automatic=false}={}){
     if(this.starting||this.socket)return;
+    if(!automatic){this.rejectedVersion=null;this.versionRetries=0;}
     clearTimeout(this.retryTimer);this.retryTimer=null;
     this.closed=false;this.starting=true;this.update({state:'conectando',qr:null,detail:''});
     try{
-      const b=await import('@whiskeysockets/baileys'),pino=(await import('pino')).default;
+      const b=await this.loadBaileys(),pino=(await import('pino')).default;
       this.logger=pino({level:'silent'});
+      const version=await this.webVersion.get();
+      const versionKey=version?.join('.')||'inclusa-no-app';
+      if(this.closed)return;
+      if(automatic&&this.rejectedVersion&&(versionKey===this.rejectedVersion||!version)){
+        this.update({state:'erro',qr:null,detail:'O WhatsApp recusou a conexão (405). Não foi encontrada uma versão diferente. Sessão preservada; use Conectar WhatsApp para tentar novamente.'});
+        return;
+      }
       const {state,saveCreds}=await b.useMultiFileAuthState(path.join(this.dataDir,'baileys_auth'));
       if(this.closed){this.starting=false;return;}
-      const sock=b.default({auth:state,logger:this.logger,printQRInTerminal:false,syncFullHistory:true,
+      const sock=b.default({...(version?{version}:{}),auth:state,logger:this.logger,printQRInTerminal:false,syncFullHistory:true,
         markOnlineOnConnect:false,shouldSyncHistoryMessage:()=>true,getMessage:async key=>this.getMessage(key),browser:b.Browsers?.windows?.('Chrome')||['Windows','Chrome','1.0']});
       this.socket=sock;sock.ev.on('creds.update',saveCreds);
       sock.ev.on('connection.update',async({connection,qr,lastDisconnect})=>{
@@ -32,12 +42,23 @@ class WhatsAppClient{
           }catch(e){this.reportError('geracao_qr',e);}
         }
         if(connection==='open'){
-          this.sessionExpired=false;
+          this.sessionExpired=false;this.rejectedVersion=null;this.versionRetries=0;
           this.update({state:'conectado',qr:null,detail:''});
         }
         if(connection==='close'){
           const code=lastDisconnect?.error?.output?.statusCode,loggedOut=code===b.DisconnectReason.loggedOut;
           this.socket=null;this.sessionExpired=loggedOut;
+          if(code===405&&!loggedOut){
+            this.rejectedVersion=versionKey;
+            this.webVersion.invalidate();
+            if(!this.closed&&this.versionRetries++===0){
+              this.update({state:'reconectando',qr:null,detail:'Conexão recusada (405). Conferindo a versão pública do WhatsApp Web; sua sessão foi preservada.'});
+              this.scheduleRetry(15000);
+            }else{
+              this.update({state:'erro',qr:null,detail:'O WhatsApp ainda recusa a conexão (405). Sessão preservada; use Conectar WhatsApp para tentar novamente.'});
+            }
+            return;
+          }
           this.update({state:loggedOut?'sessao_encerrada':'reconectando',qr:null,
             detail:loggedOut?'A sessão foi recusada. Use "Novo QR" para arquivar a sessão antiga e vincular novamente.':'Conexão encerrada ('+(code||'sem código')+'). Tentando novamente.'});
           if(!loggedOut&&!this.closed)this.scheduleRetry();
@@ -82,7 +103,7 @@ class WhatsAppClient{
     }catch(e){this.socket=null;this.reportError('inicio',e);this.update({state:'erro',qr:null});this.scheduleRetry();}
     finally{this.starting=false;}
   }
-  scheduleRetry(){if(this.retryTimer||this.closed)return;this.retryTimer=setTimeout(()=>{this.retryTimer=null;this.start();},5000);}
+  scheduleRetry(delay=5000){if(this.retryTimer||this.closed)return;this.retryTimer=setTimeout(()=>{this.retryTimer=null;this.start({automatic:true});},delay);}
   onContacts(contacts){try{for(const c of contacts||[])if(isAllowedJid(c.id))this.store.contact(c.id,c.name||c.notify||c.verifiedName||'');this.changed('conversas');}
     catch(e){this.reportError('contatos',e);}}
   reportError(where,e){this.status.errors++;this.update({detail:'Erro em '+where+': '+String(e.message||e).slice(0,180)});}
