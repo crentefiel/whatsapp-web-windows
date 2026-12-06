@@ -8,8 +8,9 @@ const {WhatsAppClient}=require('./core/wa-client.cjs');
 const {isAllowedJid}=require('./core/messages.cjs');
 const {hasSavedBaileysSession}=require('./core/session.cjs');
 const {resolveStoredMedia,contactFolder}=require('./core/media-files.cjs');
+const {ApostilaQuote}=require('./core/apostila-quote.cjs');
 protocol.registerSchemesAsPrivileged([{scheme:'sorriso',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
-let window=null,store=null,client=null,aiSettings=null,aiResponder=null,learning=null;
+let window=null,store=null,client=null,aiSettings=null,aiResponder=null,learning=null,apostila=null;
 
 // Evita janela de erro para falhas de rede comuns do undici/Baileys (download de mídia abortado).
 process.on('uncaughtException',(err)=>{
@@ -50,6 +51,7 @@ async function startApp(){
  client=new WhatsAppClient({dataDir,store,changed});
  aiSettings=new AiSettings(dataDir,safeStorage);
  learning=new LearningMemory(store,changed);
+ apostila=new ApostilaQuote(store);
  aiResponder=new AutoResponder({settings:aiSettings,client,store,learning});
  client.memory=learning;
  client.onIncoming=(m,source)=>aiResponder.handleIncoming(m,source);
@@ -214,6 +216,17 @@ async function startApp(){
  api('whatsapp:conversations',()=>store.conversations());
  api('whatsapp:conversationJids',()=>store.conversationJids());
  api('whatsapp:messages',jid=>{if(!isAllowedJid(jid))throw Error('Identificador inválido');return store.messages(jid);});
+ api('whatsapp:apostilaPdfs',jid=>{if(!isAllowedJid(jid))throw Error('Identificador inválido');return apostila.list(jid);});
+ api('whatsapp:apostilaPrices',()=>apostila.prices());
+ api('whatsapp:apostilaDraft',payload=>{
+  const body=payload||{};
+  if(!isAllowedJid(body.jid))throw Error('Identificador inválido');
+  return apostila.calculate(body.jid,body,mediaId=>{
+   const media=store.getMedia(mediaId),source=mediaPath(media);
+   if(!source||!fs.existsSync(source))return null;
+   return fs.readFileSync(source);
+  });
+ });
  api('whatsapp:sendText',(jid,text)=>client.sendText(jid,text));
  api('whatsapp:profile',jid=>client.profile(jid));
  api('whatsapp:sendFile',async(jid,kind,caption)=>{

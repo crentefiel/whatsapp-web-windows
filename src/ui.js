@@ -7,6 +7,7 @@ let learningMode='observation',currentSuggestion=null,learnPage=1,settingsTab='w
 const picked=new Set();
 const pickedExamples=new Set();
 const heldJids=new Set();
+const apostilaPicked=new Set();
 const learningLabels={
  observation:'Observação: a IA aprende com suas respostas humanas, mas não sugere nem envia mensagens.',
  suggestion:'Sugestão: a IA prepara uma resposta editável. Só envia depois da sua aprovação.',
@@ -306,6 +307,7 @@ function clearOpenChat(){
  const holdNote=$('humanHoldNote');if(holdNote)holdNote.hidden=true;
  $('learnSuggestion').hidden=true;
  const wait=$('learnSuggestionWait');if(wait)wait.hidden=true;
+ const quote=$('apostilaQuote');if(quote)quote.hidden=true;
  $('messages').replaceChildren();
  refreshComposer();refreshAiContact();
 }
@@ -397,7 +399,7 @@ function mediaElement(m){
  save.addEventListener('click',async()=>{try{await window.whatsapp.saveMedia(m.media_id);}catch(e){error(e.message);}});
  wrapper.append(save);return wrapper;
 }
-async function messages(){
+ async function messages(){
  if(!selected)return;const id=selected;
  try{
    const data=await window.whatsapp.messages(id);if(selected!==id)return;
@@ -411,7 +413,47 @@ async function messages(){
      const time=document.createElement('small');time.textContent=dateString(m.timestamp);div.append(time);frag.append(div);
    }
    $('messages').replaceChildren(frag);$('messages').scrollTop=$('messages').scrollHeight;
+   void loadApostila().catch(()=>{});
  }catch(e){error(e.message);}
+}
+async function loadApostilaPrices(){
+ if(typeof window.whatsapp.apostilaPrices!=='function')return null;
+ const data=await window.whatsapp.apostilaPrices();
+ const sheet=$('apostilaSheet');
+ if(sheet&&document.activeElement!==sheet)sheet.value=data?.sheet||'';
+ return data;
+}
+function showBindPrice(data){
+ const box=$('apostilaBindPrice'),id=$('apostilaBind')?.value||'';
+ if(!box||document.activeElement===box)return;
+ box.value=id&&data?.binds?data.binds[id]||'':'';
+}
+async function loadApostila(){
+ const box=$('apostilaQuote');
+ if(!box)return;
+ if(!selected||typeof window.whatsapp.apostilaPdfs!=='function'){box.hidden=true;return;}
+ box.hidden=false;
+ const prices=await loadApostilaPrices().catch(()=>null);
+ showBindPrice(prices);
+ const id=selected;
+ const files=await window.whatsapp.apostilaPdfs(id);
+ if(selected!==id)return;
+ const host=$('apostilaFiles');
+ host.replaceChildren();
+ if(!files?.length){host.textContent='Nenhum PDF nesta conversa.';return;}
+ host.textContent='';
+ for(const file of files){
+  const label=document.createElement('label');
+  const check=document.createElement('input');
+  check.type='checkbox';
+  check.disabled=!file.mediaId;
+  check.checked=Boolean(file.mediaId&&apostilaPicked.has(file.mediaId));
+  check.addEventListener('change',()=>{if(!file.mediaId)return;if(check.checked)apostilaPicked.add(file.mediaId);else apostilaPicked.delete(file.mediaId);});
+  const name=document.createElement('span');
+  name.textContent=file.filename+' · '+dateString(file.timestamp)+(file.mediaId?'':' · ainda não está no computador');
+  label.append(check,name);
+  host.append(label);
+ }
 }
 async function reload(kind){
  if(kind==='status')pendingStatus=true;else pendingConversations=true;
@@ -676,6 +718,20 @@ $('sendFile').addEventListener('click',async()=>{
  sendingFile=true;refreshComposer();error('');
  try{await window.whatsapp.sendFile(selected,$('attachmentType').value,'');await reload('conversas');}
  catch(e){error(e.message);}finally{sendingFile=false;await status();}
+});
+$('apostilaBind').addEventListener('change',async()=>{showBindPrice(await loadApostilaPrices().catch(()=>null));});
+$('apostilaCalc').addEventListener('click',async()=>{
+ if(!selected||typeof window.whatsapp.apostilaDraft!=='function')return;
+ const resultBox=$('apostilaResult');
+ try{
+  const ids=[];
+  for(const id of apostilaPicked)ids.push(id);
+  const result=await window.whatsapp.apostilaDraft({
+   jid:selected,mediaIds:ids,copies:$('apostilaCopies').value,bindId:$('apostilaBind').value,
+   sheet:$('apostilaSheet').value,bindPrice:$('apostilaBindPrice').value
+  });
+  resultBox.textContent=result?.message||'';
+ }catch(e){resultBox.textContent=e.message;}
 });
 $('humanHold').addEventListener('click',async()=>{
  if(!selected)return;

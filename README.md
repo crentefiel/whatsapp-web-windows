@@ -2,7 +2,7 @@
 
 Programa de Windows para atender o WhatsApp da gráfica. Conecta com Baileys (não abre o WhatsApp Web dentro do app), guarda o histórico neste computador e aprende com as respostas que você mesmo envia.
 
-Versão atual: **0.4.6-beta.1**. O modo inicial é **Observação**: a IA não envia mensagem sozinha.
+Versão atual: **0.4.7-beta.1**. O modo inicial é **Observação**: a IA não envia mensagem sozinha.
 
 ## Instalar
 
@@ -27,7 +27,7 @@ O instalador Windows (NSIS) sai pelo GitHub Actions neste repositório, na aba A
 
 A API é qualquer uma compatível com OpenAI (`/v1`, sem `/chat/completions` na URL). A chave fica no computador. Nada disso entra no GitHub.
 
-Áudio sem texto entra na memória como `[áudio do cliente]`. Documento entra como documento. O programa ainda não lê áudio nem arquivo. Isso fica para uma versão seguinte.
+Áudio sem texto entra na memória como `[áudio do cliente]`. Documento entra como documento. O programa ainda não lê o texto do arquivo. Na conversa, **Orçamento de apostila** conta as páginas do PDF que já está neste computador e monta um rascunho P&B, frente e verso, com a encadernação. Só usa o valor que você gravar. Não envia.
 
 ## Empresa
 

@@ -166,6 +166,24 @@
     <p id="learnSuggestionResult" class="small" role="status"></p>
    </section>
    <p id="learnSuggestionWait" class="learn-wait" hidden>Modo sugestão ativo. A resposta da IA aparece aqui para você aprovar.</p>
+  <section id="apostilaQuote" class="apostila-quote" hidden>
+   <strong>Orçamento de apostila · piloto</strong>
+   <p class="small">Rascunho interno, sem envio. Somente P&B, frente e verso, com encadernação. O preço é o que você gravar aqui.</p>
+   <fieldset>
+    <legend>PDFs recebidos nesta conversa</legend>
+    <div id="apostilaFiles" class="apostila-files small">Nenhum PDF nesta conversa.</div>
+   </fieldset>
+   <div class="apostila-row">
+    <label>Cópias de cada arquivo <input id="apostilaCopies" type="number" min="1" max="9999" value="1"></label>
+    <label>Volumes <select id="apostilaBind" aria-label="Como encadernar"><option value="">Escolha como encadernar</option><option value="espiral">Espiral</option><option value="wire">Wire-o</option><option value="grampo">Grampeado</option><option value="capa">Capa dura</option></select></label>
+    <button id="apostilaCalc" type="button">Calcular rascunho</button>
+   </div>
+   <div class="apostila-row">
+    <label>Folha P&B <input id="apostilaSheet" inputmode="decimal" placeholder="0,00" maxlength="12" aria-label="Valor da folha frente e verso"></label>
+    <label>Encadernação <input id="apostilaBindPrice" inputmode="decimal" placeholder="0,00" maxlength="12" aria-label="Valor desta encadernação"></label>
+   </div>
+   <p id="apostilaResult" class="small" role="status"></p>
+  </section>
   <div class="compose">
    <form id="sendForm"><input id="messageInput" maxlength="65536" placeholder="Digite uma mensagem" disabled><button id="sendButton" disabled>Enviar</button></form>
    <div class="attachments"><select id="attachmentType" disabled aria-label="Tipo de arquivo">

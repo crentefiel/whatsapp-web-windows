@@ -35,6 +35,9 @@ contextBridge.exposeInMainWorld('whatsapp',Object.freeze({
  companySave:input=>call('companySave',input),
  companyPull:()=>call('companyPull'),
  forgetChats:jids=>call('forgetChats',jids),
+ apostilaPdfs:jid=>call('apostilaPdfs',jid),
+ apostilaPrices:()=>call('apostilaPrices'),
+ apostilaDraft:payload=>call('apostilaDraft',payload),
  onChange:callback=>{
    if(typeof callback!=='function')return()=>{};
    const listener=(_event,kind)=>callback(kind);ipcRenderer.on('dados:alterados',listener);
