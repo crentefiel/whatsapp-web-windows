@@ -82,6 +82,11 @@ async function startApp(){
    try{return await draftFromChat({store,jid,mediaIds,copies,layout,mediaPath});}
    finally{draftingBooklet=false;}
  });
+ api('whatsapp:copyBookletPreview',value=>{
+   if(typeof value!=='string'||!value.trim()||value.length>3000)throw Error('Prévia vazia ou longa demais.');
+   clipboard.writeText(value.trim());
+   return true;
+ });
  api('whatsapp:status',()=>({...client.status}));
  api('whatsapp:aiSettings',()=>aiSettings.public());
  api('whatsapp:aiSave',config=>{

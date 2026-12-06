@@ -399,6 +399,19 @@ function mediaElement(m){
  wrapper.append(save);return wrapper;
 }
 let bookletContact=null,bookletRequest=0;
+function clearBookletPreview(){
+ const preview=$('bookletPreview');
+ if(!preview)return;
+ preview.hidden=true;
+ $('bookletPreviewText').value='';
+ $('bookletReviewed').checked=false;
+ $('bookletCopy').disabled=true;
+ $('bookletCopyStatus').textContent='';
+}
+function refreshBookletReview(){
+ $('bookletCopy').disabled=$('bookletPreview').hidden||!$('bookletReviewed').checked||!$('bookletPreviewText').value.trim();
+ $('bookletCopyStatus').textContent='';
+}
 function renderBookletFiles(id,messages){
  const panel=$('bookletPanel'),fieldset=$('bookletFiles');
  if(!panel||!fieldset||typeof fieldset.querySelectorAll!=='function')return;
@@ -413,9 +426,17 @@ function renderBookletFiles(id,messages){
    $('bookletLayout').value='';
    $('bookletResult').textContent='';
    $('bookletCalculate').disabled=false;
+   clearBookletPreview();
  }
  bookletContact=id;
  panel.hidden=eligible.length===0;
+ const available=new Set(eligible.map(m=>m.media_id));
+ if(same&&(panel.hidden||[...checked].some(id=>!available.has(id)))){
+   bookletRequest++;
+   $('bookletResult').textContent='';
+   $('bookletCalculate').disabled=false;
+   clearBookletPreview();
+ }
  const legend=document.createElement('legend');legend.textContent='PDFs recebidos nesta conversa';
  const nodes=[legend];
  const ids=new Set();
@@ -430,16 +451,34 @@ function renderBookletFiles(id,messages){
  fieldset.replaceChildren(...nodes);
 }
 const reais=cents=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(cents/100);
+$('bookletPreviewText')?.addEventListener('input',()=>{
+ $('bookletReviewed').checked=false;
+ refreshBookletReview();
+});
+$('bookletReviewed')?.addEventListener('change',refreshBookletReview);
+$('bookletCopy')?.addEventListener('click',async()=>{
+ const seq=bookletRequest,jid=selected,body=$('bookletPreviewText').value.trim();
+ if(!jid||jid!==bookletContact||$('bookletCopy').disabled||!body)return;
+ try{
+   await window.whatsapp.copyBookletPreview(body);
+   if(seq===bookletRequest&&jid===selected&&$('bookletReviewed').checked&&body===$('bookletPreviewText').value.trim())
+     $('bookletCopyStatus').textContent='Copiado. Nenhuma mensagem foi enviada.';
+ }catch(e){
+   if(seq===bookletRequest&&jid===selected)$('bookletCopyStatus').textContent='Não consegui copiar. Selecione o texto e use Ctrl+C.';
+ }
+});
 $('bookletForm')?.addEventListener('input',()=>{
  bookletRequest++;
  $('bookletResult').textContent='';
  $('bookletCalculate').disabled=false;
+ clearBookletPreview();
 });
 $('bookletForm')?.addEventListener('submit',async event=>{
  event.preventDefault();
  const jid=selected,seq=++bookletRequest;
  const result=$('bookletResult'),button=$('bookletCalculate');
  if(!jid||jid!==bookletContact)return;
+ clearBookletPreview();
  const ids=[...$('bookletFiles').querySelectorAll('input:checked')].map(x=>x.value);
  button.disabled=true;
  result.textContent='Contando as páginas dos PDFs neste computador…';
@@ -448,12 +487,19 @@ $('bookletForm')?.addEventListener('submit',async event=>{
    if(selected!==jid||bookletRequest!==seq)return;
    result.textContent=[
     'Rascunho interno · confirme antes de passar ao cliente.',
-    ...q.files.map(f=>f.name+': '+f.pages+' pág. por cópia'),
+    ...q.files.map(f=>'PDF recebido · '+f.name+': '+f.pages+' pág. por cópia'),
     'Impressão: '+q.pages+' pág. × '+reais(q.rate)+' = '+reais(q.print),
     'Encadernação: '+q.volumes+' volume(s) · '+q.sheetsPerVolume.join(' + ')+' folhas por conjunto · '+reais(q.binding),
     'Total: '+reais(q.total),
+    q.sources?'Fontes: '+q.sources.print+'; '+q.sources.binding+'.':'',
     ...q.notes
-   ].join('\n');
+   ].filter(Boolean).join('\n');
+   const preview=$('bookletPreview');
+   if(preview&&q.preview){
+     $('bookletPreviewText').value=q.preview;
+     preview.hidden=false;
+     refreshBookletReview();
+   }
  }catch(e){if(selected===jid&&bookletRequest===seq)result.textContent=e.message;}
  finally{if(selected===jid&&bookletRequest===seq)button.disabled=false;}
 });

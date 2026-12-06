@@ -3,6 +3,7 @@ const {contextBridge,ipcRenderer}=require('electron');
 const call=(action,...args)=>ipcRenderer.invoke('whatsapp:'+action,...args);
 contextBridge.exposeInMainWorld('whatsapp',Object.freeze({
  start:()=>call('start'),repair:()=>call('repair'),status:()=>call('status'),copyDiagnostics:()=>call('copyDiagnostics'),conversations:()=>call('conversations'),conversationJids:()=>call('conversationJids'),
+ copyBookletPreview:text=>call('copyBookletPreview',text),
  bookletDraft:(jid,ids,copies,layout)=>call('bookletDraft',jid,ids,copies,layout),
  messages:jid=>call('messages',jid),sendText:(jid,text)=>call('sendText',jid,text),
  sendFile:(jid,kind,caption)=>call('sendFile',jid,kind,caption),

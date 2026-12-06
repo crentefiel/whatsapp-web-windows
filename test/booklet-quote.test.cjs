@@ -51,6 +51,10 @@ test('lê PDF real salvo na conversa e não aceita anexo de outro contato ou PDF
  const output=await draftFromChat(args);
  assert.deepEqual(output.files,[{name:'apostila.pdf',pages:250}]);
  assert.equal(output.total,4350);
+ assert.match(output.preview,/43,50/);
+ assert.match(output.preview,/250 páginas/);
+ assert.doesNotMatch(output.preview,/apostila\.pdf/);
+ assert.match(output.sources.binding,/folhas físicas/);
  await assert.rejects(draftFromChat({...args,jid:'contato-2'}),/nesta conversa/);
  await assert.rejects(draftFromChat({...args,mediaIds:[id,id]}),/diferentes/);
  await fs.writeFile(filename,'Não é um PDF');

@@ -50,6 +50,14 @@ function countPdfFiles(files){
  });
 }
 
+function customerPreview(q){
+ const money=cents=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(cents/100);
+ const volumes=q.volumes===1?'1 volume':q.volumes+' volumes';
+ return 'Olá! Para a apostila em preto e branco, frente e verso, o orçamento fica em '+money(q.total)+'.\n'+
+  'Impressão de '+q.pages+' páginas: '+money(q.print)+'.\n'+
+  'Encadernação de '+volumes+': '+money(q.binding)+'.';
+}
+
 async function draftFromChat({store,jid,mediaIds,copies,layout,mediaPath,counter=countPdfFiles}){
  if(!Array.isArray(mediaIds)||!mediaIds.length||mediaIds.length>MAX_PDFS||
     mediaIds.some(id=>typeof id!=='string'||!/^[0-9a-f-]{36}$/i.test(id))||
@@ -69,7 +77,11 @@ async function draftFromChat({store,jid,mediaIds,copies,layout,mediaPath,counter
     items.reduce((sum,x)=>sum+x.size,0)>MAX_PDF_BYTES)throw Error('O piloto aceita até 20 MB no total. Para arquivos maiores, revise manualmente.');
  const counts=await counter(items.map(x=>x.path));
  if(!Array.isArray(counts)||counts.length!==items.length)throw Error('Não consegui validar a contagem de todos os PDFs.');
- return {...quoteBooklets(counts,copies,layout),files:items.map(({name},i)=>({name,pages:counts[i]}))};
+ const quote=quoteBooklets(counts,copies,layout);
+ return {...quote,preview:customerPreview(quote),sources:{
+   print:'Tabela de impressão P&B frente e verso do piloto',
+   binding:'Tabela de encadernação por folhas físicas de cada volume'
+ },files:items.map(({name},i)=>({name,pages:counts[i]}))};
 }
 
-module.exports={quoteBooklets,draftFromChat,countPdfFiles,MAX_PDF_BYTES,isPdf};
+module.exports={quoteBooklets,draftFromChat,countPdfFiles,MAX_PDF_BYTES,isPdf,customerPreview};

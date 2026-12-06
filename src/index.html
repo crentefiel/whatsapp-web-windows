@@ -180,6 +180,14 @@
     <button id="bookletCalculate" type="submit">Calcular rascunho</button>
     <p id="bookletResult" role="status" class="small booklet-result"></p>
    </form>
+   <section id="bookletPreview" hidden aria-label="Prévia da resposta ao cliente">
+    <label for="bookletPreviewText"><strong>Prévia da resposta ao cliente</strong></label>
+    <p class="small">Texto montado com os valores do cálculo. Edite se precisar. Nada é enviado pelo painel.</p>
+    <textarea id="bookletPreviewText" rows="4" maxlength="3000"></textarea>
+    <label><input id="bookletReviewed" type="checkbox"> Conferi o valor e a mensagem.</label>
+    <button id="bookletCopy" type="button" disabled>Copiar resposta</button>
+    <p id="bookletCopyStatus" role="status" class="small"></p>
+   </section>
   </details>
   <div class="compose">
    <form id="sendForm"><input id="messageInput" maxlength="65536" placeholder="Digite uma mensagem" disabled><button id="sendButton" disabled>Enviar</button></form>

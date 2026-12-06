@@ -2,7 +2,7 @@
 
 Programa de Windows para atender o WhatsApp da gráfica. Conecta com Baileys (não abre o WhatsApp Web dentro do app), guarda o histórico neste computador e aprende com as respostas que você mesmo envia.
 
-Versão atual: **0.4.8-beta.1**. O modo inicial é **Observação**: a IA não envia mensagem sozinha.
+Versão atual: **0.4.9-beta.1**. O modo inicial é **Observação**: a IA não envia mensagem sozinha.
 
 ## Instalar
 
@@ -78,3 +78,13 @@ Um 405 invalida a consulta em cache: o app espera e confere uma vez se apareceu
 uma revisão diferente. Se a conexão continuar recusada, mostra o erro em vez
 de repetir sem parar. **Conectar WhatsApp** tenta novamente com a sessão que já
 existe. Não é preciso usar **Gerar novo QR Code** só por causa de um 405.
+
+
+### Prévia e revisão
+
+O cálculo mostra as fontes internas: PDFs contados, tabela de impressão e tabela
+de encadernação. Abaixo aparece uma resposta editável, montada a partir do cálculo
+local, sem IA externa. Depois de conferir o preço e o texto, marque **Conferi o
+valor e a mensagem** e use **Copiar resposta**. Editar o texto exige revisão de novo.
+O painel nunca envia pelo WhatsApp, não troca o modo Observação e não salva preços
+extras nem descontos como regra oficial.
